@@ -1,4 +1,3 @@
-
 # ==========================================
 # Stage 1: Build Application
 # ==========================================
@@ -8,20 +7,15 @@ WORKDIR /app
 
 # Copy Maven configuration
 COPY pom.xml .
-COPY mvnw .
-COPY .mvn .mvn
-
-# Make Maven wrapper executable
-RUN chmod +x mvnw
 
 # Download dependencies
-RUN ./mvnw dependency:go-offline
+RUN mvn dependency:go-offline
 
 # Copy source code
 COPY src ./src
 
 # Build executable JAR
-RUN ./mvnw clean package -DskipTests
+RUN mvn clean package -DskipTests
 
 
 # ==========================================
@@ -31,11 +25,9 @@ FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
-# Copy JAR from build stage
-COPY --from=build /app/target/*.jar ticket-booking-app.jar
+# Copy executable JAR
+COPY --from=build /app/target/*.jar app.jar
 
-# Application port
 EXPOSE 8080
 
-# Run application
-ENTRYPOINT ["java", "-jar", "ticket-booking-app.jar"]
+ENTRYPOINT ["java", "-jar", "app.jar"]
