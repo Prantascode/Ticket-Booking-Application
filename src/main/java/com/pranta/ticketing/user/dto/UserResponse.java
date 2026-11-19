@@ -1,16 +1,21 @@
 package com.pranta.ticketing.user.dto;
 
+import java.time.Instant;
+import java.util.UUID;
+
+import com.pranta.ticketing.user.domain.Role;
+
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter 
 @Setter 
 public class UserResponse {
-    public String id;
-    public String email;
-    public String fullName;
-    public String role;
-    public boolean enabled;
-    public String createdAt;
-    public String updatedAt;
+    private UUID id;
+    private String email;
+    private String fullName;
+    private Role role;
+    private boolean enabled;
+    private Instant createdAt;
+    private Instant updatedAt;
 }

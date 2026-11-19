@@ -1,6 +1,7 @@
 package com.pranta.ticketing.user.api;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -35,5 +36,12 @@ public class UserController {
     public ResponseEntity<List<UserResponse>> getAllUsers() {
 
         return ResponseEntity.ok(userService.getAllUsers());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<UserResponse> getUserById(@PathVariable UUID id) {
+        UserResponse user = userService.getUserById(id);
+
+        return ResponseEntity.ok(user);
     }
 }

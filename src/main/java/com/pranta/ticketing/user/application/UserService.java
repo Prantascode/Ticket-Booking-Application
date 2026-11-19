@@ -1,6 +1,7 @@
 package com.pranta.ticketing.user.application;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -49,17 +50,25 @@ public class UserService {
                 .toList();
     }
 
+    public UserResponse getUserById(UUID id) {
+
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+
+        return toDto(user);
+    }
+
     private UserResponse toDto(User user) {
 
         UserResponse response = new UserResponse();
 
-        response.setId(user.getId().toString());
+        response.setId(user.getId());
         response.setEmail(user.getEmail());
         response.setFullName(user.getFullName());
-        response.setRole(user.getRole().name());
+        response.setRole(user.getRole());
         response.setEnabled(user.isEnabled());
-        response.setCreatedAt(user.getCreatedAt().toString());
-        response.setUpdatedAt(user.getUpdatedAt().toString());
+        response.setCreatedAt(user.getCreatedAt());
+        response.setUpdatedAt(user.getUpdatedAt());
 
         return response;
     }
