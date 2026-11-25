@@ -3,6 +3,8 @@ package com.pranta.ticketing.common;
 import java.io.IOException;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -20,7 +22,7 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
 
     public static final String HEADER = "X-Correlation-Id";
     public static final String MDC_KEY = "correlationId";
-
+    private static final Logger log = LoggerFactory.getLogger(CorrelationIdFilter.class);
     public static final Pattern ValidId = Pattern.compile("^[a-zA-Z0-9\\-]+$");
     @Override
     protected void doFilterInternal(HttpServletRequest request, 
@@ -38,6 +40,7 @@ public class CorrelationIdFilter extends OncePerRequestFilter {
         try {
             filterChain.doFilter(request, response);
         } finally {
+            log.info("{} {} -> {}", request.getMethod(), request.getRequestURI(), response.getStatus());
             MDC.remove(MDC_KEY);
         }
     }
