@@ -197,8 +197,10 @@ Dedicated `booking`, `payment`, `outbox`, `security`, and `architecture` test ar
 
 ## 12. Decisions
 
-| # | Decision | Where |
-|---|---|---|
-| 001 | Modular monolith, Testcontainers over H2, Flyway with `validate` | No design note file exists yet |
+| # | Decision | Reason | Where |
+|---|---|---|---|
+| 001 | Modular monolith | One deployable app with strict module boundaries is simpler to build, run and debug than microservices, and real database transactions work across modules. Boundaries are enforced with ArchUnit instead of the network. | Design note not written yet (planned: `docs/design-notes/001-foundations.md`) |
+| 002 | Testcontainers over H2 | We want to test against the actual database behavior, not an imitation. Locking, constraints and SQL dialect differ between H2 and PostgreSQL, and this project depends on exactly those behaviors for seat holds. | Same note (not written yet) |
+| 003 | Flyway with `ddl-auto=validate` | Versioned SQL migrations give the schema a reviewable history and make every environment identical. `validate` makes Hibernate only check that entities match the tables, so it can never change the schema silently like `update` does. | Same note (not written yet) |
 
 New decisions get a new numbered note instead of rewriting old ones.
