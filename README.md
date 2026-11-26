@@ -13,7 +13,7 @@
 ```bash
 git clone https://github.com/Prantascode/Ticket-Booking-Application.git 
 cd ticketing
-docker compose up --build
+docker compose -f docker/docker-compose.yml up --build
 ```
 
 Wait for a log line like `Started TicketingApplication in ... seconds`. The API is then available at **http://localhost:8085**. 
@@ -21,7 +21,7 @@ Wait for a log line like `Started TicketingApplication in ... seconds`. The API 
 To stop everything:
 
 ```bash
-docker compose down
+docker compose -f docker/docker-compose.yml down
 ```
 
 Add `-v` to also delete the database volume and start from a clean database.
@@ -29,7 +29,7 @@ Add `-v` to also delete the database volume and start from a clean database.
 ### Option 2: Run the app from Maven, with only the database in Docker
 
 ```bash
-docker compose up -d postgres      
+docker compose -f docker/docker-compose.yml up -d db
 ./mvnw spring-boot:run
 ```
 
@@ -79,6 +79,6 @@ docker logs ticketing-app 2>&1 | Select-String "test-123"
 ### Troubleshooting
 
 - **`Connection refused`**: the app isn't running yet, or the port isn't published. Check `docker ps`.
-- **Old behavior after code changes**: rebuild the image with `docker compose up --build`.
+- **Old behavior after code changes**: rebuild the image with `docker compose -f docker/docker-compose.yml up --build`.
 - **Port already in use**: change the left side of the port mapping in `docker-compose.yml` (for example `8086:8080`).
 - **Tests fail to start**: make sure Docker is running.
