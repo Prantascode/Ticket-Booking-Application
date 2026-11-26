@@ -4,13 +4,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.testcontainers.containers.PostgreSQLContainer;
 
-@SpringBootTest 
+@SpringBootTest
 public abstract class AbstractIntegrationTest {
 
-    @ServiceConnection 
-    static final PostgreSQLContainer<?> postgreSQLContainer = new PostgreSQLContainer<>("postgres:15.3");
+  @ServiceConnection
+  static final PostgreSQLContainer<?> postgreSQLContainer =
+      new PostgreSQLContainer<>("postgres:15.3");
 
-    static {
-        postgreSQLContainer.start();
-    }
+  static {
+    postgreSQLContainer.start();
+  }
 }

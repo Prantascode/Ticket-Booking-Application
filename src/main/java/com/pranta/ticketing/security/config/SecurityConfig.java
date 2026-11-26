@@ -1,4 +1,3 @@
-
 package com.pranta.ticketing.security.config;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -17,38 +16,35 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
 
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+  @Bean
+  public PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder();
+  }
 
-    @Bean
-    public UserDetailsService userDetailsService(
-            PasswordEncoder passwordEncoder,
-            @Value("${spring.security.user.name}") String username,
-            @Value("${spring.security.user.password}") String rawPassword) {
+  @Bean
+  public UserDetailsService userDetailsService(
+      PasswordEncoder passwordEncoder,
+      @Value("${spring.security.user.name}") String username,
+      @Value("${spring.security.user.password}") String rawPassword) {
 
-        UserDetails admin = User.builder()
-                .username(username)
-                .password(passwordEncoder.encode(rawPassword))
-                .roles("ADMIN")
-                .build();
+    UserDetails admin =
+        User.builder()
+            .username(username)
+            .password(passwordEncoder.encode(rawPassword))
+            .roles("ADMIN")
+            .build();
 
-        return new InMemoryUserDetailsManager(admin);
-    }
+    return new InMemoryUserDetailsManager(admin);
+  }
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-            throws Exception {
+  @Bean
+  public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        http
-            .csrf(csrf -> csrf.disable())
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/users").permitAll()
-                .anyRequest().authenticated()
-            )
-            .httpBasic(Customizer.withDefaults());
+    http.csrf(csrf -> csrf.disable())
+        .authorizeHttpRequests(
+            auth -> auth.requestMatchers("/api/users").permitAll().anyRequest().authenticated())
+        .httpBasic(Customizer.withDefaults());
 
-        return http.build();
-    }
+    return http.build();
+  }
 }
