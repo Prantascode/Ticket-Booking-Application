@@ -5,13 +5,13 @@
 ### Prerequisites
 
 - Docker and Docker Compose
-- JDK 21 (only needed to run the app without Docker or to run tests) <!-- TODO: match the java.version in pom.xml -->
+- JDK 21 (only needed to run the app without Docker or to run tests) 
 - Git
 
 ### Option 1: Run everything with Docker (recommended)
 
 ```bash
-git clone https://github.com/Prantascode/Ticket-Booking-Application.git   # TODO: fix repo name
+git clone https://github.com/Prantascode/Ticket-Booking-Application.git 
 cd ticketing
 docker compose up --build
 ```
