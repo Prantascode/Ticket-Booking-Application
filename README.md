@@ -1,5 +1,9 @@
 # Ticket-Booking-Application
 
+## Overview
+
+Ticket-Booking-Application is a Spring Boot API for managing ticket bookings. It uses PostgreSQL for persistence and Docker Compose for local development and integration testing.
+
 ## Run locally
 
 ### Prerequisites
