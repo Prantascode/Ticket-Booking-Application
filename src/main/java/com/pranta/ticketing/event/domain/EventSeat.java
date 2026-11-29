@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -50,13 +51,23 @@ public class EventSeat extends BaseEntity {
   }
 
   public EventSeat(Event event, Seat seat, long priceCents) {
-    this.event = event;
-    this.seat = seat;
+    this.event = Objects.requireNonNull(event, "event must not be null");
+    this.seat = Objects.requireNonNull(seat, "seat must not be null");
+    if (!Objects.requireNonNull(event.getVenue(), "event venue must not be null")
+        .equals(Objects.requireNonNull(seat.getVenue(), "seat venue must not be null"))) {
+      throw new IllegalArgumentException("Event and seat must belong to the same venue");
+    }
     this.priceCents = priceCents;
   }
 
   public void hold(UUID userId, Instant until) {
     requireStatus(EventSeatStatus.AVAILABLE, "hold");
+    if (userId == null) {
+      throw new IllegalArgumentException("A seat hold requires a user");
+    }
+    if (until == null || !until.isAfter(Instant.now())) {
+      throw new IllegalArgumentException("A seat hold expiry must be in the future");
+    }
     status = EventSeatStatus.HELD;
     heldBy = userId;
     heldUntil = until;
