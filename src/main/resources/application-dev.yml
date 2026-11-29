@@ -1,0 +1,9 @@
+# Add these keys to your existing application-dev.yml (or create it).
+# Batching makes inserting 2000+ rows fast.
+spring:
+  jpa:
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_inserts: true
