@@ -1,7 +1,6 @@
 package com.pranta.ticketing.event.domain;
 
 import com.pranta.ticketing.common.util.BaseEntity;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
