@@ -1,0 +1,41 @@
+# Application
+spring:
+  application:
+    name: ticketing
+  datasource:
+    # localhost is the default for running Spring Boot directly on Windows.
+    # Docker Compose overrides DB_URL with jdbc:postgresql://db:5432/...
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ticketing_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        generate_statistics: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  security:
+    user:
+      name: ${BASIC_AUTH_USERNAME:admin}
+      password: ${BASIC_AUTH_PASSWORD:admin123}
+      roles: ADMIN
+
+server:
+  port: ${SERVER_PORT:8080}
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+  structured:
+    format:
+      console: logstash
+  pattern:
+    console: '%d{HH:mm:ss.SSS} %-5level [%X{correlationId:-no-id}] %logger{36} - %msg%n'
