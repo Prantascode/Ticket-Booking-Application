@@ -1,6 +1,5 @@
 package com.pranta.ticketing.event.domain;
 
-import com.pranta.ticketing.common.domain.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,6 +12,8 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
+
+import com.pranta.ticketing.common.util.BaseEntity;
 
 @Entity
 @Table(
