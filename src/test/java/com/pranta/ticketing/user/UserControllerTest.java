@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.pranta.ticketing.user.api.UserController;
 import com.pranta.ticketing.user.application.UserService;
 import com.pranta.ticketing.user.domain.Role;
 import com.pranta.ticketing.user.domain.User;
@@ -19,7 +20,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest
+@WebMvcTest(UserController.class)
 public class UserControllerTest {
 
   @Autowired private MockMvc mockMvc;
