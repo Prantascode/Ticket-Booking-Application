@@ -1,34 +1,32 @@
 package com.pranta.ticketing.event.application;
 
-import com.pranta.ticketing.event.domain.Event;
 import com.pranta.ticketing.event.infrastructure.EventRepository;
-import com.pranta.ticketing.event.infrastructure.EventSeatRepository;
 import com.pranta.ticketing.event.infrastructure.EventWithVenueProjection;
-import java.util.List;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class EventService {
 
-  private EventRepository events;
+  private final EventRepository events;
 
-  public EventService(EventRepository eventRepository, EventSeatRepository eventSeatRepository) {
-    this.events = eventRepository;
+  public EventService(EventRepository events) {
+    this.events = events;
   }
 
   @Transactional(readOnly = true)
-  public List<EventWithVenueProjection> listNaive() {
-    return events.findAll().stream().map(this::toProjection).toList();
+  public Page<EventWithVenueProjection> search(
+      String category, Instant from, Instant to, Pageable pageable) {
+    return events.search(category, from, to, pageable);
   }
 
   @Transactional(readOnly = true)
-  public List<EventWithVenueProjection> listWithProjection() {
-    return events.findAllWithVenue();
-  }
-
-  private EventWithVenueProjection toProjection(Event e) {
-    return new EventWithVenueProjection(
-        e.getId(), e.getTitle(), e.getStartsAt(), e.getVenue().getName(), e.getVenue().getCity());
+  public Optional<EventWithVenueProjection> getEventById(UUID id) {
+    return events.findProjectionById(id);
   }
 }
