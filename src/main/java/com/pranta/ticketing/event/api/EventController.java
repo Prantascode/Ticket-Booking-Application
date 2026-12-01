@@ -1,7 +1,10 @@
 package com.pranta.ticketing.event.api;
 
 import com.pranta.ticketing.common.api.PagedResponse;
+import com.pranta.ticketing.event.api.dto.EventAvailabilityResponse;
 import com.pranta.ticketing.event.api.dto.EventSearchRequest;
+import com.pranta.ticketing.event.api.dto.EventSeatsRequest;
+import com.pranta.ticketing.event.api.dto.EventSeatsResponse;
 import com.pranta.ticketing.event.api.dto.EventSummaryResponse;
 import com.pranta.ticketing.event.application.EventService;
 import java.util.Map;
@@ -12,8 +15,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -44,6 +47,23 @@ public class EventController {
   public ResponseEntity<EventSummaryResponse> getEventById(@PathVariable UUID id) {
     return service
         .getEventById(id)
+        .map(ResponseEntity::ok)
+        .orElseGet(() -> ResponseEntity.notFound().build());
+  }
+
+  @GetMapping("/{id}/seats")
+  public ResponseEntity<EventSeatsResponse> getEventSeats(
+      @PathVariable UUID id, @ModelAttribute EventSeatsRequest request) {
+    return service
+        .getEventSeats(id, request)
+        .map(ResponseEntity::ok)
+        .orElseGet(() -> ResponseEntity.notFound().build());
+  }
+
+  @GetMapping("/{id}/availability")
+  public ResponseEntity<EventAvailabilityResponse> getEventAvailability(@PathVariable UUID id) {
+    return service
+        .getEventAvailability(id)
         .map(ResponseEntity::ok)
         .orElseGet(() -> ResponseEntity.notFound().build());
   }
