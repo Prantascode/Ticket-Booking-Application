@@ -33,7 +33,7 @@ class EventServiceTest {
   @InjectMocks private EventService eventService;
 
   @Test
-  void getEventSeatsReturnsEmptyWhenEventNotFound() { 
+  void getEventSeatsReturnsEmptyWhenEventNotFound() {
     UUID eventId = UUID.randomUUID();
     when(events.existsById(eventId)).thenReturn(false);
 
