@@ -49,7 +49,8 @@ public class EventService {
 
     String section =
         (request == null || request.section() == null || request.section().isBlank())
-            ? null : request.section().trim();
+            ? null
+            : request.section().trim();
     EventSeatStatus status = request == null ? null : request.status();
 
     List<EventSeatProjection> projections = eventSeats.findSeatsByEventId(eventId, section, status);
