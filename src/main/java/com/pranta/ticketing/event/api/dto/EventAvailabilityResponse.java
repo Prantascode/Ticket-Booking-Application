@@ -20,7 +20,7 @@ public record EventAvailabilityResponse(
       UUID eventId, List<EventSeatAvailabilityProjection> projections) {
     List<SectionAvailability> sections =
         projections.stream().map(SectionAvailability::from).toList();
-    long totalAvailable = sections.stream().mapToLong(SectionAvailability::available).sum();
+    long totalAvailable = sections.stream().mapToLong(section -> section.available()).sum();
     return new EventAvailabilityResponse(eventId, totalAvailable, sections);
   }
 }
