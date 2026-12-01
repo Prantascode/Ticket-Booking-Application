@@ -1,8 +1,8 @@
 package com.pranta.ticketing.event.application;
 
+import com.pranta.ticketing.event.api.dto.EventSearchRequest;
+import com.pranta.ticketing.event.api.dto.EventSummaryResponse;
 import com.pranta.ticketing.event.infrastructure.EventRepository;
-import com.pranta.ticketing.event.infrastructure.EventWithVenueProjection;
-import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -20,13 +20,14 @@ public class EventService {
   }
 
   @Transactional(readOnly = true)
-  public Page<EventWithVenueProjection> search(
-      String category, Instant from, Instant to, Pageable pageable) {
-    return events.search(category, from, to, pageable);
+  public Page<EventSummaryResponse> search(EventSearchRequest request, Pageable pageable) {
+    return events
+        .search(request.category(), request.from(), request.to(), pageable)
+        .map(EventSummaryResponse::from);
   }
 
   @Transactional(readOnly = true)
-  public Optional<EventWithVenueProjection> getEventById(UUID id) {
-    return events.findProjectionById(id);
+  public Optional<EventSummaryResponse> getEventById(UUID id) {
+    return events.findProjectionById(id).map(EventSummaryResponse::from);
   }
 }
