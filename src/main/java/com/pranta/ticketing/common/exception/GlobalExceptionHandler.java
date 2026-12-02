@@ -1,15 +1,15 @@
 package com.pranta.ticketing.common.exception;
 
-import com.pranta.ticketing.common.CorrelationIdFilter;
+import com.pranta.ticketing.common.exception.dto.ErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
-import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -30,30 +30,41 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       WebRequest request) {
 
     Map<String, String> errors = new LinkedHashMap<>();
+
     ex.getBindingResult()
         .getFieldErrors()
-        .forEach(e -> errors.putIfAbsent(e.getField(), e.getDefaultMessage()));
+        .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
 
-    ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
-    problem.setTitle("Validation error");
-    problem.setProperty("errors", errors);
-    addCorrelationId(problem);
-    return ResponseEntity.badRequest().body(problem);
+    ErrorResponse response =
+        buildErrorResponse(
+            HttpStatus.BAD_REQUEST, "Validation failed", getRequestPath(request), errors);
+
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
   }
 
   @ExceptionHandler(Exception.class)
-  public ProblemDetail handleUnexpected(Exception ex) {
+  public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request) {
+
     log.error("Unhandled exception", ex);
-    ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(
-            HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
-    problem.setTitle("Internal server error");
-    addCorrelationId(problem);
-    return problem;
+
+    ErrorResponse response =
+        buildErrorResponse(
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            "An unexpected error occurred",
+            request.getRequestURI(),
+            null);
+
+    return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
   }
 
-  private void addCorrelationId(ProblemDetail problem) {
-    problem.setProperty("correlationId", MDC.get(CorrelationIdFilter.MDC_KEY));
+  private ErrorResponse buildErrorResponse(
+      HttpStatus status, String message, String path, Map<String, String> fieldErrors) {
+
+    return new ErrorResponse(
+        Instant.now(), status.value(), status.getReasonPhrase(), message, path, fieldErrors);
+  }
+
+  private String getRequestPath(WebRequest request) {
+    return request.getDescription(false).replace("uri=", "");
   }
 }
