@@ -1,4 +1,4 @@
-package com.pranta.ticketing.common.dto;
+package com.pranta.ticketing.common.exception.dto;
 
 import java.time.Instant;
 import java.util.Map;
