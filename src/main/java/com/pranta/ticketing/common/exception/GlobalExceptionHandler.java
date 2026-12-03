@@ -3,6 +3,7 @@ package com.pranta.ticketing.common.exception;
 import com.pranta.ticketing.common.exception.dto.ErrorResponse;
 import com.pranta.ticketing.common.exception.exceptions.ConflictException;
 import com.pranta.ticketing.common.exception.exceptions.ResourceNotFoundException;
+import io.micrometer.core.instrument.config.validate.ValidationException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -78,6 +79,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ErrorResponse response =
         buildErrorResponse(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI(), null);
     return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+  }
+
+  @ExceptionHandler(ValidationException.class)
+  public ResponseEntity<ErrorResponse> handleValidationEnception(
+      ValidationException ex, HttpServletRequest request) {
+
+    log.error("validation error found", ex);
+
+    ErrorResponse response =
+        buildErrorResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request.getRequestURI(), null);
+
+    return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
   }
 
   private ErrorResponse buildErrorResponse(
