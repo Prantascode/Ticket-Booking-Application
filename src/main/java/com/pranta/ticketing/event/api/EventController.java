@@ -1,6 +1,7 @@
 package com.pranta.ticketing.event.api;
 
 import com.pranta.ticketing.common.api.PagedResponse;
+import com.pranta.ticketing.common.exception.exceptions.ResourceNotFoundException;
 import com.pranta.ticketing.event.api.dto.EventAvailabilityResponse;
 import com.pranta.ticketing.event.api.dto.EventSearchRequest;
 import com.pranta.ticketing.event.api.dto.EventSeatsRequest;
@@ -48,7 +49,7 @@ public class EventController {
     return service
         .getEventById(id)
         .map(ResponseEntity::ok)
-        .orElseGet(() -> ResponseEntity.notFound().build());
+        .orElseThrow(() -> new ResourceNotFoundException("Event with id: " + id + " not found"));
   }
 
   @GetMapping("/{id}/seats")
@@ -57,7 +58,7 @@ public class EventController {
     return service
         .getEventSeats(id, request)
         .map(ResponseEntity::ok)
-        .orElseGet(() -> ResponseEntity.notFound().build());
+        .orElseThrow(() -> new ResourceNotFoundException("Event with id: " + id + " not found"));
   }
 
   @GetMapping("/{id}/availability")
@@ -65,7 +66,7 @@ public class EventController {
     return service
         .getEventAvailability(id)
         .map(ResponseEntity::ok)
-        .orElseGet(() -> ResponseEntity.notFound().build());
+        .orElseThrow(() -> new ResourceNotFoundException("Event with id: " + id + " not found"));
   }
 
   @GetMapping
