@@ -1,6 +1,7 @@
 package com.pranta.ticketing.common.exception;
 
 import com.pranta.ticketing.common.exception.dto.ErrorResponse;
+import com.pranta.ticketing.common.exception.exceptions.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -55,6 +56,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             null);
 
     return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+  }
+
+  @ExceptionHandler(ResourceNotFoundException.class)
+  public ResponseEntity<ErrorResponse> handleResourceNotFound(
+      ResourceNotFoundException ex, HttpServletRequest request) {
+    log.error("Resource not found", ex);
+
+    ErrorResponse response =
+        buildErrorResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null);
+
+    return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
   }
 
   private ErrorResponse buildErrorResponse(
