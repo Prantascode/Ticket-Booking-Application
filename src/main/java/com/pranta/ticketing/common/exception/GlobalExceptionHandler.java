@@ -1,6 +1,7 @@
 package com.pranta.ticketing.common.exception;
 
 import com.pranta.ticketing.common.exception.dto.ErrorResponse;
+import com.pranta.ticketing.common.exception.exceptions.ConflictException;
 import com.pranta.ticketing.common.exception.exceptions.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
@@ -67,6 +68,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         buildErrorResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null);
 
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+  }
+
+  @ExceptionHandler(ConflictException.class)
+  public ResponseEntity<ErrorResponse> handleConflictException(
+      ConflictException ex, HttpServletRequest request) {
+    log.error("Conflict found", ex);
+
+    ErrorResponse response =
+        buildErrorResponse(HttpStatus.CONFLICT, ex.getMessage(), request.getRequestURI(), null);
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
   }
 
   private ErrorResponse buildErrorResponse(
