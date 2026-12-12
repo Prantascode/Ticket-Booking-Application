@@ -1,6 +1,5 @@
 package com.pranta.ticketing.security.config;
 
-import com.pranta.ticketing.common.exception.exceptions.ResourceNotFoundException;
 import com.pranta.ticketing.user.domain.User;
 import com.pranta.ticketing.user.infrastructure.UserRepository;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -20,11 +19,13 @@ public class CustomUserDetailsService implements UserDetailsService {
   @Override
   public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
+    String email = username == null ? "" : username.trim().toLowerCase();
+
     User user =
         userRepository
-            .findByEmail(username)
+            .findByEmail(email)
             .orElseThrow(
-                () -> new ResourceNotFoundException("User not found with email " + username));
+                () -> new UsernameNotFoundException("User not found with email " + email));
 
     return new CustomUserDetails(user);
   }
