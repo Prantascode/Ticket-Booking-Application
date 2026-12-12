@@ -2,6 +2,7 @@ package com.pranta.ticketing.common.exception;
 
 import com.pranta.ticketing.common.exception.dto.ErrorResponse;
 import com.pranta.ticketing.common.exception.exceptions.ConflictException;
+import com.pranta.ticketing.common.exception.exceptions.InvalidRequestException;
 import com.pranta.ticketing.common.exception.exceptions.ResourceNotFoundException;
 import io.micrometer.core.instrument.config.validate.ValidationException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -91,6 +92,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         buildErrorResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request.getRequestURI(), null);
 
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+  }
+
+  public ResponseEntity<ErrorResponse> handleInvalidRequestException(
+      InvalidRequestException ex, HttpServletRequest request) {
+
+    log.error("invalid request error found", ex);
+
+    ErrorResponse response =
+        buildErrorResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), request.getRequestURI(), null);
+
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
   }
 
   private ErrorResponse buildErrorResponse(
