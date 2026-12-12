@@ -5,6 +5,8 @@ import static org.mockito.Mockito.*;
 
 import com.pranta.ticketing.user.application.Impl.AuthServiceImpl;
 import com.pranta.ticketing.user.domain.User;
+import com.pranta.ticketing.user.dto.UserLoginDto;
+import com.pranta.ticketing.user.dto.UserLoginResponse;
 import com.pranta.ticketing.user.dto.UserRegisterDto;
 import com.pranta.ticketing.user.dto.UserResponseDto;
 import com.pranta.ticketing.user.infrastructure.UserRepository;
@@ -77,5 +79,27 @@ public class AuthServiceTest {
 
     // Ensure raw password is not stored
     assertNotEquals("password", capturedUser.getPasswordHash());
+  }
+
+  @Test
+  void loginUser_ShouldReturnLoginResponseForValidCredentials() {
+    UserLoginDto request = new UserLoginDto();
+    request.email = "Test@Example.com";
+    request.password = "password";
+
+    User user = new User();
+    user.setEmail("test@example.com");
+    user.setFullName("Test User");
+    user.setPasswordHash("hashedPassword");
+    user.setEnabled(true);
+
+    when(userRepository.findByEmail("test@example.com")).thenReturn(java.util.Optional.of(user));
+    when(passwordEncoder.matches("password", "hashedPassword")).thenReturn(true);
+
+    UserLoginResponse response = authService.loginUser(request);
+
+    assertNotNull(response);
+    assertEquals("test@example.com", response.getEmail());
+    assertEquals("Test User", response.getName());
   }
 }
