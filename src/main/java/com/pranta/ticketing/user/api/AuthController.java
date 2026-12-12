@@ -1,6 +1,8 @@
 package com.pranta.ticketing.user.api;
 
 import com.pranta.ticketing.user.application.AuthService;
+import com.pranta.ticketing.user.dto.UserLoginDto;
+import com.pranta.ticketing.user.dto.UserLoginResponse;
 import com.pranta.ticketing.user.dto.UserRegisterDto;
 import com.pranta.ticketing.user.dto.UserResponseDto;
 import org.springframework.http.HttpStatus;
@@ -26,5 +28,11 @@ public class AuthController {
     UserResponseDto responseDto = authService.registerUser(registerDto);
 
     return ResponseEntity.status(HttpStatus.CREATED).body(responseDto);
+  }
+
+  @PostMapping("/login")
+  public ResponseEntity<UserLoginResponse> loginUser(@RequestBody UserLoginDto loginDto) {
+    UserLoginResponse responseDto = authService.loginUser(loginDto);
+    return ResponseEntity.ok(responseDto);
   }
 }
