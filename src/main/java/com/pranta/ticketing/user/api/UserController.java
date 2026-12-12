@@ -1,8 +1,8 @@
 package com.pranta.ticketing.user.api;
 
-import com.pranta.ticketing.user.application.UserService;
-import com.pranta.ticketing.user.dto.CreateUserRequest;
-import com.pranta.ticketing.user.dto.UserResponse;
+import com.pranta.ticketing.user.application.Impl.UserServiceImpl;
+import com.pranta.ticketing.user.dto.UserRegisterDto;
+import com.pranta.ticketing.user.dto.UserResponseDto;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -14,29 +14,21 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/users")
 public class UserController {
 
-  private final UserService userService;
+  private final UserServiceImpl userService;
 
-  public UserController(UserService userService) {
+  public UserController(UserServiceImpl userService) {
     this.userService = userService;
   }
 
-  @PostMapping
-  public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
-
-    UserResponse createdUser = userService.createUser(request);
-
-    return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
-  }
-
   @GetMapping
-  public ResponseEntity<List<UserResponse>> getAllUsers() {
+  public ResponseEntity<List<UserResponseDto>> getAllUsers() {
 
     return ResponseEntity.ok(userService.getAllUsers());
   }
 
   @GetMapping("/{id}")
-  public ResponseEntity<UserResponse> getUserById(@PathVariable UUID id) {
-    UserResponse user = userService.getUserById(id);
+  public ResponseEntity<UserResponseDto> getUserById(@PathVariable UUID id) {
+    UserResponseDto user = userService.getUserById(id);
 
     return ResponseEntity.ok(user);
   }
