@@ -5,7 +5,7 @@ import com.pranta.ticketing.user.dto.UserRegisterDto;
 import com.pranta.ticketing.user.dto.UserResponseDto;
 
 public interface AuthService {
-    UserResponseDto registerUser(UserRegisterDto registerDto);
+  UserResponseDto registerUser(UserRegisterDto registerDto);
 
-    UserResponseDto loginUser(UserLoginDto loginDto);
+  UserResponseDto loginUser(UserLoginDto loginDto);
 }

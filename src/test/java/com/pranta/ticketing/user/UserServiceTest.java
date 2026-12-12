@@ -1,11 +1,9 @@
 package com.pranta.ticketing.user;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,7 +11,6 @@ import static org.mockito.Mockito.when;
 import com.pranta.ticketing.user.application.Impl.UserServiceImpl;
 import com.pranta.ticketing.user.domain.Role;
 import com.pranta.ticketing.user.domain.User;
-import com.pranta.ticketing.user.dto.UserRegisterDto;
 import com.pranta.ticketing.user.dto.UserResponseDto;
 import com.pranta.ticketing.user.infrastructure.UserRepository;
 import java.time.Instant;
@@ -21,7 +18,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,7 +30,6 @@ public class UserServiceTest {
   @Mock private PasswordEncoder passwordEncoder;
 
   @InjectMocks private UserServiceImpl userService;
-
 
   @Test
   void shouldReturnUserWhenUserExists() {
