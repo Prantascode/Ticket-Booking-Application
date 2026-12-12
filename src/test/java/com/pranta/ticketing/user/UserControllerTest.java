@@ -7,10 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pranta.ticketing.user.api.UserController;
-import com.pranta.ticketing.user.application.UserService;
+import com.pranta.ticketing.user.application.Impl.UserServiceImpl;
 import com.pranta.ticketing.user.domain.Role;
 import com.pranta.ticketing.user.domain.User;
-import com.pranta.ticketing.user.dto.UserResponse;
+import com.pranta.ticketing.user.dto.UserResponseDto;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -25,7 +25,7 @@ public class UserControllerTest {
 
   @Autowired private MockMvc mockMvc;
 
-  @MockitoBean private UserService userService;
+  @MockitoBean private UserServiceImpl userService;
 
   @Test
   @WithMockUser(username = "admin", password = "admin123", roles = "ADMIN")
@@ -42,7 +42,7 @@ public class UserControllerTest {
     user.setCreatedAt(Instant.now());
     user.setUpdatedAt(Instant.now());
 
-    UserResponse userResponse = new UserResponse();
+    UserResponseDto userResponse = new UserResponseDto();
     userResponse.setId(user.getId());
     userResponse.setEmail(user.getEmail());
     userResponse.setFullName(user.getFullName());
