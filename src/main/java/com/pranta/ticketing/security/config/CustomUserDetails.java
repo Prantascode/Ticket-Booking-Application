@@ -3,6 +3,7 @@ package com.pranta.ticketing.security.config;
 import com.pranta.ticketing.user.domain.User;
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -13,6 +14,14 @@ public class CustomUserDetails implements UserDetails {
 
   public CustomUserDetails(User user) {
     this.user = user;
+  }
+
+  public UUID getUserId() {
+    return user.getId();
+  }
+
+  public String getRole() {
+    return user.getRole().name();
   }
 
   @Override
