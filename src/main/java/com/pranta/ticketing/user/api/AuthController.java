@@ -1,10 +1,12 @@
 package com.pranta.ticketing.user.api;
 
+import com.pranta.ticketing.security.refresh.dto.RefreshTokenRequest;
 import com.pranta.ticketing.user.application.AuthService;
 import com.pranta.ticketing.user.dto.UserLoginRequest;
 import com.pranta.ticketing.user.dto.UserLoginResponse;
 import com.pranta.ticketing.user.dto.UserRegisterDto;
 import com.pranta.ticketing.user.dto.UserResponseDto;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,5 +36,17 @@ public class AuthController {
   public ResponseEntity<UserLoginResponse> loginUser(@RequestBody UserLoginRequest loginDto) {
     UserLoginResponse responseDto = authService.loginUser(loginDto);
     return ResponseEntity.ok(responseDto);
+  }
+
+  @PostMapping("/refresh")
+  public ResponseEntity<UserLoginResponse> refreshToken(
+      @Valid @RequestBody RefreshTokenRequest request) {
+    return ResponseEntity.ok(authService.refreshToken(request));
+  }
+
+  @PostMapping("/logout")
+  public ResponseEntity<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
+    authService.logout(request);
+    return ResponseEntity.noContent().build();
   }
 }
