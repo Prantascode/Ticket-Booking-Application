@@ -26,9 +26,16 @@ spring:
       name: ${BASIC_AUTH_USERNAME:admin}
       password: ${BASIC_AUTH_PASSWORD:admin123}
       roles: ADMIN
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
 
 server:
   port: ${SERVER_PORT:8080}
+
+jwt:
+  secret: ${JWT_SECRET}
+  access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION_MS}
+  refresh-token-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS}
 
 logging:
   level:
