@@ -8,4 +8,8 @@ import lombok.Setter;
 public class UserLoginResponse {
   private String email;
   private String name;
+  private String accessToken;
+  private String refreshToken;
+  private String tokenType = "Bearer";
+  private long expiresIn;
 }
