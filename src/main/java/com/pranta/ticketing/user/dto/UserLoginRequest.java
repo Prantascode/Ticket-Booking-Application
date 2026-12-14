@@ -1,6 +1,6 @@
 package com.pranta.ticketing.user.dto;
 
-public class UserLoginDto {
+public class UserLoginRequest {
   public String email;
   public String password;
 }

@@ -5,7 +5,7 @@ import static org.mockito.Mockito.*;
 
 import com.pranta.ticketing.user.application.Impl.AuthServiceImpl;
 import com.pranta.ticketing.user.domain.User;
-import com.pranta.ticketing.user.dto.UserLoginDto;
+import com.pranta.ticketing.user.dto.UserLoginRequest;
 import com.pranta.ticketing.user.dto.UserLoginResponse;
 import com.pranta.ticketing.user.dto.UserRegisterDto;
 import com.pranta.ticketing.user.dto.UserResponseDto;
@@ -83,7 +83,7 @@ public class AuthServiceTest {
 
   @Test
   void loginUser_ShouldReturnLoginResponseForValidCredentials() {
-    UserLoginDto request = new UserLoginDto();
+    UserLoginRequest request = new UserLoginRequest();
     request.email = "Test@Example.com";
     request.password = "password";
 

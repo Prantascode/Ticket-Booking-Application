@@ -5,7 +5,7 @@ import com.pranta.ticketing.common.exception.exceptions.ResourceNotFoundExceptio
 import com.pranta.ticketing.user.application.AuthService;
 import com.pranta.ticketing.user.domain.Role;
 import com.pranta.ticketing.user.domain.User;
-import com.pranta.ticketing.user.dto.UserLoginDto;
+import com.pranta.ticketing.user.dto.UserLoginRequest;
 import com.pranta.ticketing.user.dto.UserLoginResponse;
 import com.pranta.ticketing.user.dto.UserRegisterDto;
 import com.pranta.ticketing.user.dto.UserResponseDto;
@@ -39,7 +39,7 @@ public class AuthServiceImpl implements AuthService {
   }
 
   @Override
-  public UserLoginResponse loginUser(UserLoginDto loginDto) {
+  public UserLoginResponse loginUser(UserLoginRequest loginDto) {
 
     String email = loginDto.email.trim().toLowerCase();
     User user =

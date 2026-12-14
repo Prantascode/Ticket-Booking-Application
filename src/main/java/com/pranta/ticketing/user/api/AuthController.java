@@ -1,7 +1,7 @@
 package com.pranta.ticketing.user.api;
 
 import com.pranta.ticketing.user.application.AuthService;
-import com.pranta.ticketing.user.dto.UserLoginDto;
+import com.pranta.ticketing.user.dto.UserLoginRequest;
 import com.pranta.ticketing.user.dto.UserLoginResponse;
 import com.pranta.ticketing.user.dto.UserRegisterDto;
 import com.pranta.ticketing.user.dto.UserResponseDto;
@@ -31,7 +31,7 @@ public class AuthController {
   }
 
   @PostMapping("/login")
-  public ResponseEntity<UserLoginResponse> loginUser(@RequestBody UserLoginDto loginDto) {
+  public ResponseEntity<UserLoginResponse> loginUser(@RequestBody UserLoginRequest loginDto) {
     UserLoginResponse responseDto = authService.loginUser(loginDto);
     return ResponseEntity.ok(responseDto);
   }
