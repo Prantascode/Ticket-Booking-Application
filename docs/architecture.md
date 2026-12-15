@@ -113,62 +113,72 @@ The access-token subject is the normalized user email. It also contains `userId`
 The refresh token is a 32-byte random value encoded in Base64 URL format. The raw value is returned to the client once and never stored in the database; only a SHA-256 hash is persisted in `refresh_tokens`. A random family id groups one login chain of rotated refresh tokens.
 
 ```mermaid
+
 sequenceDiagram
     autonumber
-    actor Client
+    actor User
+    participant Client as Client Application
     participant Auth as AuthController / AuthService
-    participant DB as PostgreSQL
     participant JWT as JwtService
     participant Filter as JwtAuthenticationFilter
+    participant API as Protected API
 
     rect rgb(245, 248, 250)
-        Note over Client,DB: Registration
-        Client->>Auth: POST /api/auth/register
-        Auth->>DB: Create user with BCrypt password
+        Note over User,Auth: Login and Token Generation
+        User->>Client: Enter User ID and Password
+        Client->>Auth: POST /api/auth/login (userId, password)
+        Auth->>Auth: Validate Credentials
+        Auth->>JWT: Generate JWT Access Token
+        Auth->>JWT: Generate Refresh Token
+        JWT-->>Auth: Return Access Token + Refresh Token
+        Auth-->>Client: Return Both Tokens
+        Client->>Client: Store Tokens (Local Storage / HttpOnly Cookie)
     end
 
     rect rgb(245, 248, 250)
-        Note over Client,JWT: Login
-        Client->>Auth: POST /api/auth/login (email, password)
-        Auth->>DB: Find user and verify BCrypt password
-        Auth->>Auth: Create refresh-token family
-        Auth->>JWT: Generate signed access token
-        Auth->>DB: Store SHA-256(refresh token), family, expiry
-        Auth-->>Client: accessToken + refreshToken
-    end
+        Note over Client,API: Access Protected Resource
+        Client->>API: Request API with JWT
+        Note over Client,API: Authorization: Bearer <JWT Token>
+        API->>Filter: Pass Request
+        Filter->>JWT: Validate JWT
+        JWT->>JWT: Verify Signature
+        JWT->>JWT: Check Expiration
+        JWT->>JWT: Validate Issuer and Audience
 
-    rect rgb(245, 248, 250)
-        Note over Client,DB: Protected request
-        Client->>Filter: Authorization: Bearer accessToken
-        Filter->>JWT: Verify HMAC signature and expiration
-        JWT-->>Filter: Subject email
-        Filter->>DB: Load current UserDetails by email
-        Filter->>Filter: Validate user and set SecurityContext
-        Filter->>Auth: Continue to controller
-        Auth-->>Client: Protected response or 401
-    end
-
-    rect rgb(245, 248, 250)
-        Note over Client,DB: Refresh and rotation
-        Client->>Auth: POST /api/auth/refresh (refreshToken)
-        Auth->>DB: Hash token and find refresh-token row
-        alt Invalid, expired, or revoked token
-            Auth-->>Client: Rejected refresh
-        else Valid token
-            Auth->>JWT: Generate new access token
-            Auth->>DB: Issue new refresh token and mark old token revoked/replaced
-            Auth-->>Client: New accessToken + refreshToken
+        alt JWT is Valid
+            JWT-->>Filter: Token Valid
+            Filter->>Filter: Extract User Information
+            Filter->>Filter: Set SecurityContext
+            Filter->>API: Continue Request
+            API-->>Client: Response (200 OK)
+        else JWT is Expired or Invalid
+            JWT-->>Filter: Token Expired / Invalid
+            Filter-->>Client: Authentication Required
         end
-        Note over DB: Reuse of a revoked token revokes the entire family
     end
 
     rect rgb(245, 248, 250)
-        Note over Client,DB: Logout
-        Client->>Auth: POST /api/auth/logout (refreshToken)
-        Auth->>DB: Hash token and revoke the whole token family
-        Auth-->>Client: 204 No Content
+        Note over Client,JWT: Refresh Token Flow
+        Client->>Auth: POST /api/auth/refresh (expired JWT, refreshToken)
+        Auth->>JWT: Validate Refresh Token
+
+        alt Refresh Token is Valid and Not Expired
+            JWT-->>Auth: Refresh Token Valid
+            Auth->>JWT: Generate New JWT Access Token
+            JWT-->>Auth: New Access Token
+            Auth->>Auth: Generate / Renew Refresh Token
+            Auth-->>Client: Return New Access Token + Refresh Token
+            Client->>Client: Update Stored Tokens
+            Note over Client,API: Use New JWT for Subsequent Requests
+        else Refresh Token is Invalid or Expired
+            JWT-->>Auth: Refresh Token Invalid
+            Auth-->>Client: Reject Request (401 Unauthorized)
+            Client->>Client: Redirect to Login
+        end
     end
 ```
+
+
 
 Security behavior:
 
