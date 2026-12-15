@@ -55,7 +55,7 @@ Base package: `com.pranta.ticketing`. Module names marked *(proposed)* are not f
 |---|---|---|
 | `common` | Cross-cutting basics: `CorrelationIdFilter`, `GlobalExceptionHandler`, shared utilities | In use |
 | `user` | User accounts and profile, password hashing, and user DTOs | In use |
-| `security` | Authentication and authorization, JWT access and refresh tokens with rotation | Basic auth in use; JWT and rotation planned |
+| `security` | Authentication and authorization, JWT access and refresh tokens with rotation | In use |
 | `catalog` *(proposed)* | Events, venues, seats | Planned |
 | `booking` | Seat holds, the booking state machine, saga coordination | Planned |
 | `payment` | Payment intents, idempotent processing, webhook handling | Planned |
@@ -94,9 +94,89 @@ Controllers handle HTTP only, services hold business rules and transactions, rep
 
 ### Security
 - Spring Security protects the API. Unauthenticated requests receive 401.
-- `POST /api/users` is public for registration; all other routes, including user reads and the root endpoint, require authentication.
-- HTTP Basic authentication uses an in-memory admin account and BCrypt passwords.
-- **(planned)** Stateless JWT access tokens with refresh-token rotation.
+- `/api/auth/**` is public for registration, login, refresh and logout. Swagger and the health endpoint are also public.
+- All other routes require authentication.
+- Passwords are stored with BCrypt.
+- Stateless JWT access tokens and opaque, rotating refresh tokens are in use.
+
+### JWT authentication architecture
+
+The login and refresh flows return both an access token and a refresh token:
+
+| Token | Format | Lifetime | Stored by the server | Purpose |
+|---|---|---|---|---|
+| Access token | Signed HMAC JWT | `JWT_ACCESS_EXPIRATION_MS` (15 minutes by default) | No server-side record | Authorizes protected API requests |
+| Refresh token | Cryptographically random opaque token | `JWT_REFRESH_EXPIRATION_MS` (7 days by default) | Only its SHA-256 hash | Obtains a new access/refresh token pair |
+
+The access-token subject is the normalized user email. It also contains `userId` and `role` claims when user details are available. The server signs it with `JWT_SECRET` and verifies both the signature and expiration on every protected request. Current authorities are loaded from PostgreSQL, so account changes such as disabling a user take effect without waiting for the access-token lifetime to end.
+
+The refresh token is a 32-byte random value encoded in Base64 URL format. The raw value is returned to the client once and never stored in the database; only a SHA-256 hash is persisted in `refresh_tokens`. A random family id groups one login chain of rotated refresh tokens.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client
+    participant Auth as AuthController / AuthService
+    participant DB as PostgreSQL
+    participant JWT as JwtService
+    participant Filter as JwtAuthenticationFilter
+
+    rect rgb(245, 248, 250)
+        Note over Client,DB: Registration
+        Client->>Auth: POST /api/auth/register
+        Auth->>DB: Create user with BCrypt password
+    end
+
+    rect rgb(245, 248, 250)
+        Note over Client,JWT: Login
+        Client->>Auth: POST /api/auth/login (email, password)
+        Auth->>DB: Find user and verify BCrypt password
+        Auth->>Auth: Create refresh-token family
+        Auth->>JWT: Generate signed access token
+        Auth->>DB: Store SHA-256(refresh token), family, expiry
+        Auth-->>Client: accessToken + refreshToken
+    end
+
+    rect rgb(245, 248, 250)
+        Note over Client,DB: Protected request
+        Client->>Filter: Authorization: Bearer accessToken
+        Filter->>JWT: Verify HMAC signature and expiration
+        JWT-->>Filter: Subject email
+        Filter->>DB: Load current UserDetails by email
+        Filter->>Filter: Validate user and set SecurityContext
+        Filter->>Auth: Continue to controller
+        Auth-->>Client: Protected response or 401
+    end
+
+    rect rgb(245, 248, 250)
+        Note over Client,DB: Refresh and rotation
+        Client->>Auth: POST /api/auth/refresh (refreshToken)
+        Auth->>DB: Hash token and find refresh-token row
+        alt Invalid, expired, or revoked token
+            Auth-->>Client: Rejected refresh
+        else Valid token
+            Auth->>JWT: Generate new access token
+            Auth->>DB: Issue new refresh token and mark old token revoked/replaced
+            Auth-->>Client: New accessToken + refreshToken
+        end
+        Note over DB: Reuse of a revoked token revokes the entire family
+    end
+
+    rect rgb(245, 248, 250)
+        Note over Client,DB: Logout
+        Client->>Auth: POST /api/auth/logout (refreshToken)
+        Auth->>DB: Hash token and revoke the whole token family
+        Auth-->>Client: 204 No Content
+    end
+```
+
+Security behavior:
+
+- Protected requests are stateless: Spring does not create an HTTP session.
+- A missing, malformed, expired or incorrectly signed access token leaves the security context unauthenticated, and Spring returns 401.
+- Refresh-token reuse is treated as compromise: if a revoked token is submitted again, the service revokes every token in that refresh-token family.
+- Logout is idempotent and revokes the current family when the supplied token is known and not already revoked.
+- `jwt.secret`, database credentials and auth environment variables must be supplied through environment-specific secrets; they must not be committed to source control.
 
 ## 6. Data
 
@@ -104,7 +184,7 @@ Controllers handle HTTP only, services hold business rules and transactions, rep
 - **Flyway** applies versioned migrations from `src/main/resources/db/migration/`.
 - Hibernate runs with `ddl-auto=validate`: it checks entities against the schema at startup and never changes it.
 - Applied migrations are never edited. Changes are new migrations.
-- The initial migration creates `users` and a `refresh_tokens` table prepared for refresh-token rotation. Refresh-token endpoints and logic are not implemented yet.
+- The initial migration creates `users` and `refresh_tokens`. Refresh-token rows store only the SHA-256 hash, rotation family, expiry and revocation/replacement metadata; raw refresh tokens are never persisted.
 
 ## 7. Core flows
 
@@ -185,8 +265,8 @@ Dedicated `booking`, `payment`, `outbox`, `security`, and `architecture` test ar
 
 | Phase | Focus | Status |
 |---|---|---|
-| 0 | Foundation: Flyway, Testcontainers, CI, shared basics | Mostly done |
-| 1 | Core domain and basic security | In progress |
+| 0 | Foundation: Flyway, Testcontainers, CI, shared basics | Done |
+| 1 | Core domain and basic security | Done |
 | 2 to 3 | Booking and concurrency | Planned |
 | 4 | Redis | Planned |
 | 5 | Payments and idempotency | Planned |
@@ -202,5 +282,6 @@ Dedicated `booking`, `payment`, `outbox`, `security`, and `architecture` test ar
 | 001 | Modular monolith | One deployable app with strict module boundaries is simpler to build, run and debug than microservices, and real database transactions work across modules. Boundaries are enforced with ArchUnit instead of the network. | Design note not written yet (planned: `docs/design-notes/001-foundations.md`) |
 | 002 | Testcontainers over H2 | We want to test against the actual database behavior, not an imitation. Locking, constraints and SQL dialect differ between H2 and PostgreSQL, and this project depends on exactly those behaviors for seat holds. | Same note (not written yet) |
 | 003 | Flyway with `ddl-auto=validate` | Versioned SQL migrations give the schema a reviewable history and make every environment identical. `validate` makes Hibernate only check that entities match the tables, so it can never change the schema silently like `update` does. | Same note (not written yet) |
+| 004 | JWT for stateless API authentication | Signed, short-lived access JWTs allow Spring Security to authorize protected API requests without server-side session state, while the `sub`, `userId` and `role` claims provide identity and role context. Opaque rotating refresh tokens keep refresh credentials revocable and let the server detect reuse and revoke an entire token family. Raw refresh tokens are hashed at rest, and current user state is reloaded for each protected request. | `docs/architecture.md` - JWT authentication architecture |
 
 New decisions get a new numbered note instead of rewriting old ones.
