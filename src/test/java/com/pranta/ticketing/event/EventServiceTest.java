@@ -1,20 +1,33 @@
 package com.pranta.ticketing.event;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.pranta.ticketing.common.exception.exceptions.InvalidRequestException;
+import com.pranta.ticketing.common.exception.exceptions.ResourceNotFoundException;
+import com.pranta.ticketing.event.api.dto.CreateEventRequest;
 import com.pranta.ticketing.event.api.dto.EventAvailabilityResponse;
+import com.pranta.ticketing.event.api.dto.EventResponse;
 import com.pranta.ticketing.event.api.dto.EventSeatsRequest;
 import com.pranta.ticketing.event.api.dto.EventSeatsResponse;
-import com.pranta.ticketing.event.application.EventService;
+import com.pranta.ticketing.event.api.dto.UpdateEventRequest;
+import com.pranta.ticketing.event.application.EventServiceImpl;
+import com.pranta.ticketing.event.domain.Event;
 import com.pranta.ticketing.event.domain.EventSeatStatus;
+import com.pranta.ticketing.event.domain.EventStatus;
+import com.pranta.ticketing.event.domain.Venue;
 import com.pranta.ticketing.event.infrastructure.EventRepository;
 import com.pranta.ticketing.event.infrastructure.EventSeatAvailabilityProjection;
 import com.pranta.ticketing.event.infrastructure.EventSeatProjection;
 import com.pranta.ticketing.event.infrastructure.EventSeatRepository;
+import com.pranta.ticketing.event.infrastructure.VenueRepository;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,8 +42,9 @@ class EventServiceTest {
 
   @Mock private EventRepository events;
   @Mock private EventSeatRepository eventSeats;
+  @Mock private VenueRepository venues;
 
-  @InjectMocks private EventService eventService;
+  @InjectMocks private EventServiceImpl eventService;
 
   @Test
   void getEventSeatsReturnsEmptyWhenEventNotFound() {
@@ -143,5 +157,94 @@ class EventServiceTest {
 
     assertEquals("VIP", response.sections().get(1).section());
     assertEquals(15, response.sections().get(1).available());
+  }
+
+  @Test
+  void createEventSavesAndReturnsResponse() {
+    UUID venueId = UUID.randomUUID();
+    Venue venue = new Venue("Arena", "Dhaka", "123 Street", 5000);
+    Instant startsAt = Instant.now().plus(5, ChronoUnit.DAYS);
+    Instant endsAt = startsAt.plus(3, ChronoUnit.HOURS);
+    Instant saleStartsAt = Instant.now().plus(1, ChronoUnit.DAYS);
+
+    CreateEventRequest request =
+        new CreateEventRequest(
+            venueId, " Rock Night ", "Live music", " MUSIC ", startsAt, endsAt, saleStartsAt);
+
+    when(venues.findById(venueId)).thenReturn(Optional.of(venue));
+    when(events.save(any(Event.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    EventResponse response = eventService.createEvent(request);
+
+    assertEquals("Rock Night", response.title());
+    assertEquals("MUSIC", response.category());
+    assertEquals("Arena", response.venueName());
+    assertEquals(EventStatus.DRAFT, response.status());
+    verify(events).save(any(Event.class));
+  }
+
+  @Test
+  void createEventThrowsWhenEndTimeBeforeStartTime() {
+    Instant startsAt = Instant.now().plus(5, ChronoUnit.DAYS);
+    Instant endsAt = startsAt.minus(1, ChronoUnit.HOURS);
+    CreateEventRequest request =
+        new CreateEventRequest(
+            UUID.randomUUID(), "Title", null, "MUSIC", startsAt, endsAt, Instant.now());
+
+    assertThrows(InvalidRequestException.class, () -> eventService.createEvent(request));
+    verifyNoInteractions(venues, events);
+  }
+
+  @Test
+  void updateEventUpdatesFieldsAndStatus() {
+    UUID eventId = UUID.randomUUID();
+    UUID venueId = UUID.randomUUID();
+    Venue oldVenue = new Venue("Old Arena", "Dhaka", "1 Road", 1000);
+    Venue newVenue = new Venue("New Arena", "Chittagong", "2 Road", 2000);
+    Instant startsAt = Instant.now().plus(5, ChronoUnit.DAYS);
+    Instant endsAt = startsAt.plus(2, ChronoUnit.HOURS);
+    Instant saleStartsAt = Instant.now().plus(1, ChronoUnit.DAYS);
+    Event existing = new Event(oldVenue, "Old", "Desc", "MUSIC", startsAt, endsAt, saleStartsAt);
+
+    UpdateEventRequest request =
+        new UpdateEventRequest(
+            venueId,
+            " Updated ",
+            "New Desc",
+            " CONCERT ",
+            startsAt,
+            endsAt,
+            saleStartsAt,
+            EventStatus.ON_SALE);
+
+    when(events.findById(eventId)).thenReturn(Optional.of(existing));
+    when(venues.findById(venueId)).thenReturn(Optional.of(newVenue));
+    when(events.save(existing)).thenReturn(existing);
+
+    EventResponse response = eventService.updateEvent(eventId, request);
+
+    assertEquals("Updated", response.title());
+    assertEquals("CONCERT", response.category());
+    assertEquals("New Arena", response.venueName());
+    assertEquals(EventStatus.ON_SALE, response.status());
+    verify(events).save(existing);
+  }
+
+  @Test
+  void deleteEventDeletesWhenExists() {
+    UUID eventId = UUID.randomUUID();
+    when(events.existsById(eventId)).thenReturn(true);
+
+    eventService.deleteEvent(eventId);
+
+    verify(events).deleteById(eventId);
+  }
+
+  @Test
+  void deleteEventThrowsWhenMissing() {
+    UUID eventId = UUID.randomUUID();
+    when(events.existsById(eventId)).thenReturn(false);
+
+    assertThrows(ResourceNotFoundException.class, () -> eventService.deleteEvent(eventId));
   }
 }
