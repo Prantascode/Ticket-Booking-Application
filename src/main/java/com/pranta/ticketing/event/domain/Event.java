@@ -82,6 +82,27 @@ public class Event extends BaseEntity {
     status = EventStatus.CANCELLED;
   }
 
+  public void update(
+      Venue venue,
+      String title,
+      String description,
+      String category,
+      Instant startsAt,
+      Instant endsAt,
+      Instant saleStartsAt,
+      EventStatus status) {
+    this.venue = venue;
+    this.title = title;
+    this.description = description;
+    this.category = category;
+    this.startsAt = startsAt;
+    this.endsAt = endsAt;
+    this.saleStartsAt = saleStartsAt;
+    if (status != null) {
+      this.status = status;
+    }
+  }
+
   public Venue getVenue() {
     return venue;
   }
