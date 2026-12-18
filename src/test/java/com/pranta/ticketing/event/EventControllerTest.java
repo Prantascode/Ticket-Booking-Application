@@ -1,28 +1,42 @@
 package com.pranta.ticketing.event;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pranta.ticketing.event.api.EventController;
+import com.pranta.ticketing.event.api.dto.CreateEventRequest;
 import com.pranta.ticketing.event.api.dto.EventAvailabilityResponse;
+import com.pranta.ticketing.event.api.dto.EventResponse;
 import com.pranta.ticketing.event.api.dto.EventSeatsRequest;
 import com.pranta.ticketing.event.api.dto.EventSeatsResponse;
+import com.pranta.ticketing.event.api.dto.UpdateEventRequest;
 import com.pranta.ticketing.event.application.EventService;
 import com.pranta.ticketing.event.domain.EventSeatStatus;
+import com.pranta.ticketing.event.domain.EventStatus;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(EventController.class)
+@EnableMethodSecurity
 class EventControllerTest {
 
   @Autowired private MockMvc mockMvc;
@@ -138,5 +152,173 @@ class EventControllerTest {
     when(eventService.getEventAvailability(eventId)).thenReturn(Optional.empty());
 
     mockMvc.perform(get("/api/events/{id}/availability", eventId)).andExpect(status().isNotFound());
+  }
+
+  @Test
+  @WithMockUser(username = "admin", roles = "ADMIN")
+  void createEventReturnsCreatedForAdmin() throws Exception {
+    UUID eventId = UUID.randomUUID();
+    UUID venueId = UUID.randomUUID();
+    Instant now = Instant.parse("2026-12-20T18:00:00Z");
+    EventResponse response =
+        new EventResponse(
+            eventId,
+            venueId,
+            "Arena",
+            "Dhaka",
+            "Concert",
+            "Live",
+            "MUSIC",
+            now,
+            now.plusSeconds(7200),
+            now.minusSeconds(3600),
+            EventStatus.DRAFT,
+            now);
+
+    when(eventService.createEvent(any(CreateEventRequest.class))).thenReturn(response);
+
+    String body =
+        """
+        {
+          "venueId": "%s",
+          "title": "Concert",
+          "description": "Live",
+          "category": "MUSIC",
+          "startsAt": "2026-12-20T18:00:00Z",
+          "endsAt": "2026-12-20T20:00:00Z",
+          "saleStartsAt": "2026-12-20T17:00:00Z"
+        }
+        """
+            .formatted(venueId);
+
+    mockMvc
+        .perform(
+            post("/api/events").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.id").value(eventId.toString()))
+        .andExpect(jsonPath("$.title").value("Concert"));
+
+    verify(eventService).createEvent(any(CreateEventRequest.class));
+  }
+
+  @Test
+  @WithMockUser(username = "user", roles = "USER")
+  void createEventReturnsForbiddenForNonAdmin() throws Exception {
+    String body =
+        """
+        {
+          "venueId": "%s",
+          "title": "Concert",
+          "description": "Live",
+          "category": "MUSIC",
+          "startsAt": "2026-12-20T18:00:00Z",
+          "endsAt": "2026-12-20T20:00:00Z",
+          "saleStartsAt": "2026-12-20T17:00:00Z"
+        }
+        """
+            .formatted(UUID.randomUUID());
+
+    mockMvc
+        .perform(
+            post("/api/events").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @WithMockUser(username = "admin", roles = "ADMIN")
+  void updateEventReturnsOkForAdmin() throws Exception {
+    UUID eventId = UUID.randomUUID();
+    UUID venueId = UUID.randomUUID();
+    Instant now = Instant.parse("2026-12-20T18:00:00Z");
+    EventResponse response =
+        new EventResponse(
+            eventId,
+            venueId,
+            "Arena",
+            "Dhaka",
+            "Updated Concert",
+            "Live",
+            "MUSIC",
+            now,
+            now.plusSeconds(7200),
+            now.minusSeconds(3600),
+            EventStatus.ON_SALE,
+            now);
+
+    when(eventService.updateEvent(eq(eventId), any(UpdateEventRequest.class))).thenReturn(response);
+
+    String body =
+        """
+        {
+          "venueId": "%s",
+          "title": "Updated Concert",
+          "description": "Live",
+          "category": "MUSIC",
+          "startsAt": "2026-12-20T18:00:00Z",
+          "endsAt": "2026-12-20T20:00:00Z",
+          "saleStartsAt": "2026-12-20T17:00:00Z",
+          "status": "ON_SALE"
+        }
+        """
+            .formatted(venueId);
+
+    mockMvc
+        .perform(
+            put("/api/events/{id}", eventId)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.title").value("Updated Concert"))
+        .andExpect(jsonPath("$.status").value("ON_SALE"));
+
+    verify(eventService).updateEvent(eq(eventId), any(UpdateEventRequest.class));
+  }
+
+  @Test
+  @WithMockUser(username = "user", roles = "USER")
+  void updateEventReturnsForbiddenForNonAdmin() throws Exception {
+    String body =
+        """
+        {
+          "venueId": "%s",
+          "title": "Updated Concert",
+          "description": "Live",
+          "category": "MUSIC",
+          "startsAt": "2026-12-20T18:00:00Z",
+          "endsAt": "2026-12-20T20:00:00Z",
+          "saleStartsAt": "2026-12-20T17:00:00Z",
+          "status": "ON_SALE"
+        }
+        """
+            .formatted(UUID.randomUUID());
+
+    mockMvc
+        .perform(
+            put("/api/events/{id}", UUID.randomUUID())
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  @WithMockUser(username = "admin", roles = "ADMIN")
+  void deleteEventReturnsNoContentForAdmin() throws Exception {
+    UUID eventId = UUID.randomUUID();
+
+    mockMvc
+        .perform(delete("/api/events/{id}", eventId).with(csrf()))
+        .andExpect(status().isNoContent());
+
+    verify(eventService).deleteEvent(eventId);
+  }
+
+  @Test
+  @WithMockUser(username = "user", roles = "USER")
+  void deleteEventReturnsForbiddenForNonAdmin() throws Exception {
+    mockMvc
+        .perform(delete("/api/events/{id}", UUID.randomUUID()).with(csrf()))
+        .andExpect(status().isForbidden());
   }
 }
