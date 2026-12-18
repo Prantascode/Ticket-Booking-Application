@@ -2,12 +2,16 @@ package com.pranta.ticketing.event.api;
 
 import com.pranta.ticketing.common.api.PagedResponse;
 import com.pranta.ticketing.common.exception.exceptions.ResourceNotFoundException;
+import com.pranta.ticketing.event.api.dto.CreateEventRequest;
 import com.pranta.ticketing.event.api.dto.EventAvailabilityResponse;
+import com.pranta.ticketing.event.api.dto.EventResponse;
 import com.pranta.ticketing.event.api.dto.EventSearchRequest;
 import com.pranta.ticketing.event.api.dto.EventSeatsRequest;
 import com.pranta.ticketing.event.api.dto.EventSeatsResponse;
 import com.pranta.ticketing.event.api.dto.EventSummaryResponse;
+import com.pranta.ticketing.event.api.dto.UpdateEventRequest;
 import com.pranta.ticketing.event.application.EventService;
+import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -16,9 +20,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -42,6 +51,26 @@ public class EventController {
 
   public EventController(EventService service) {
     this.service = service;
+  }
+
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  @PostMapping
+  public ResponseEntity<EventResponse> createEvent(@Valid @RequestBody CreateEventRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(service.createEvent(request));
+  }
+
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  @PutMapping("/{id}")
+  public ResponseEntity<EventResponse> updateEvent(
+      @PathVariable UUID id, @Valid @RequestBody UpdateEventRequest request) {
+    return ResponseEntity.ok(service.updateEvent(id, request));
+  }
+
+  @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+  @DeleteMapping("/{id}")
+  public ResponseEntity<Void> deleteEvent(@PathVariable UUID id) {
+    service.deleteEvent(id);
+    return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/{id}")
